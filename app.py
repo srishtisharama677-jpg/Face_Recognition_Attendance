@@ -258,6 +258,7 @@ class AttendanceApp:
             for (x, y, w, h) in faces:
 
                 face = gray[y:y+h, x:x+w]
+                face = cv2.resize(face, (200, 200))
 
                 label, confidence = self.recognizer.predict(face)
 

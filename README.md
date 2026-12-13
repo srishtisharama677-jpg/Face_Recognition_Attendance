@@ -116,3 +116,7 @@ This project is an educational prototype and is not intended to replace a produc
 ## Author
 
 MBA Data Analytics Student | Aspiring Data Analyst
+
+## Application Screenshot
+
+![Face Recognition Attendance System](attendance_system.png.jpeg)

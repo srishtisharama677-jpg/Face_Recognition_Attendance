@@ -1,0 +1,18 @@
+
+# Python virtual environment
+.venv/
+
+# Face images and personal data
+dataset/
+attendance.db
+
+# Trained face recognition files
+face_model.yml
+labels.npy
+
+# Python cache
+__pycache__/
+*.pyc
+
+# VS Code local settings
+.vscode/

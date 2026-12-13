@@ -1,0 +1,23 @@
+
+import sqlite3
+
+# Connect to the attendance database
+conn = sqlite3.connect("attendance.db")
+
+# Create a cursor
+cursor = conn.cursor()
+
+# Create attendance table
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS attendance (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    date TEXT NOT NULL,
+    time TEXT NOT NULL
+)
+""")
+
+conn.commit()
+conn.close()
+
+print("Attendance database created successfully!")

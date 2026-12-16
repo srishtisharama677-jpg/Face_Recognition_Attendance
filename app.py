@@ -8,17 +8,25 @@ from datetime import datetime
 from pathlib import Path
 from PIL import Image, ImageTk
 
+# ---------------- CONFIGURATION ----------------
 
-# Project paths
 BASE_DIR = Path(__file__).resolve().parent
+
 DB_PATH = BASE_DIR / "attendance.db"
 MODEL_PATH = BASE_DIR / "face_model.yml"
 LABELS_PATH = BASE_DIR / "labels.npy"
 
+FACE_SIZE = (200, 200)
+RECOGNITION_THRESHOLD = 70
+
+# ------------------------------------------------
+
 
 # Initialize database
 def initialize_database():
+
     with sqlite3.connect(DB_PATH) as conn:
+
         conn.execute("""
             CREATE TABLE IF NOT EXISTS attendance (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -26,6 +34,12 @@ def initialize_database():
                 date TEXT NOT NULL,
                 time TEXT NOT NULL
             )
+        """)
+
+        conn.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS
+            idx_unique_attendance
+            ON attendance(name, date)
         """)
 
 
@@ -123,7 +137,8 @@ class AttendanceApp:
         self.update_total()
 
         self.root.protocol(
-            "WM_DELETE_WINDOW", self.close_app
+            "WM_DELETE_WINDOW",
+            self.close_app
         )
 
     # Mark attendance
@@ -133,27 +148,21 @@ class AttendanceApp:
         current_time = datetime.now().strftime("%H:%M:%S")
 
         try:
+
             with sqlite3.connect(DB_PATH) as conn:
 
                 cursor = conn.cursor()
 
                 cursor.execute(
                     """
-                    SELECT 1 FROM attendance
-                    WHERE name = ? AND date = ?
+                    INSERT OR IGNORE INTO attendance
+                    (name, date, time)
+                    VALUES (?, ?, ?)
                     """,
-                    (name, today)
+                    (name, today, current_time)
                 )
 
-                if cursor.fetchone() is None:
-
-                    cursor.execute(
-                        """
-                        INSERT INTO attendance (name, date, time)
-                        VALUES (?, ?, ?)
-                        """,
-                        (name, today, current_time)
-                    )
+                if cursor.rowcount == 1:
 
                     self.status.config(
                         text=f"Attendance marked: {name} at {current_time}",
@@ -161,6 +170,7 @@ class AttendanceApp:
                     )
 
                 else:
+
                     self.status.config(
                         text=f"{name}: Already marked today",
                         fg="blue"
@@ -169,6 +179,7 @@ class AttendanceApp:
             self.update_total()
 
         except sqlite3.Error as error:
+
             self.status.config(
                 text=f"Database error: {error}",
                 fg="red"
@@ -178,9 +189,15 @@ class AttendanceApp:
     def update_total(self):
 
         try:
+
             with sqlite3.connect(DB_PATH) as conn:
+
                 cursor = conn.cursor()
-                cursor.execute("SELECT COUNT(*) FROM attendance")
+
+                cursor.execute(
+                    "SELECT COUNT(*) FROM attendance"
+                )
+
                 total = cursor.fetchone()[0]
 
             self.total_label.config(
@@ -188,6 +205,7 @@ class AttendanceApp:
             )
 
         except sqlite3.Error as error:
+
             self.status.config(
                 text=f"Database error: {error}",
                 fg="red"
@@ -200,9 +218,11 @@ class AttendanceApp:
             return
 
         try:
+
             self.camera = cv2.VideoCapture(0)
 
             if not self.camera.isOpened():
+
                 self.camera.release()
                 self.camera = None
 
@@ -210,6 +230,7 @@ class AttendanceApp:
                     "Camera Error",
                     "Unable to open webcam."
                 )
+
                 return
 
             self.running = True
@@ -223,6 +244,7 @@ class AttendanceApp:
             self.update_camera()
 
         except cv2.error as error:
+
             self.stop_camera()
 
             messagebox.showerror(
@@ -237,61 +259,82 @@ class AttendanceApp:
             return
 
         try:
+
             success, frame = self.camera.read()
 
             if not success:
+
                 self.stop_camera()
+
                 self.status.config(
                     text="Camera reading failed",
                     fg="red"
                 )
+
                 return
 
             gray = cv2.cvtColor(
-                frame, cv2.COLOR_BGR2GRAY
+                frame,
+                cv2.COLOR_BGR2GRAY
             )
 
             faces = self.face_cascade.detectMultiScale(
-                gray, 1.1, 5
+                gray,
+                scaleFactor=1.1,
+                minNeighbors=5,
+                minSize=(80, 80)
             )
 
             for (x, y, w, h) in faces:
 
                 face = gray[y:y+h, x:x+w]
-                face = cv2.resize(face, (200, 200))
+                face = cv2.resize(face, FACE_SIZE)
 
                 label, confidence = self.recognizer.predict(face)
 
-                if confidence < 70:
-                    name = self.label_names.get(label, "Unknown")
-                else:
-                    name = "Unknown"
+                # Recognize known people
+                if (
+                    confidence <= RECOGNITION_THRESHOLD
+                    and label in self.label_names
+                ):
 
-                if name != "Unknown":
+                    name = self.label_names[label]
+                    color = (0, 255, 0)
+
                     if name not in self.processed_names:
+
                         self.mark_attendance(name)
                         self.processed_names.add(name)
 
+                else:
+
+                    name = "Unknown"
+                    color = (0, 0, 255)
+
+                # Draw face rectangle
                 cv2.rectangle(
                     frame,
                     (x, y),
                     (x+w, y+h),
-                    (0, 255, 0),
+                    color,
                     2
                 )
 
+                # Display name
                 cv2.putText(
                     frame,
                     name,
-                    (x, y-10),
+                    (x, max(y-10, 25)),
                     cv2.FONT_HERSHEY_SIMPLEX,
                     0.8,
-                    (0, 255, 0),
+                    color,
                     2
                 )
 
+            # Convert frame for Tkinter
             frame = cv2.cvtColor(
-                frame, cv2.COLOR_BGR2RGB
+                frame,
+                cv2.COLOR_BGR2RGB
             )
 
             image = Image.fromarray(frame)
@@ -307,10 +350,12 @@ class AttendanceApp:
             self.video_label.image = photo
 
             self.frame_job = self.root.after(
-                15, self.update_camera
+                15,
+                self.update_camera
             )
 
-        except (cv2.error, sqlite3.Error) as error:
+        except (cv2.error, sqlite3.Error, tk.TclError) as error:
+
             self.stop_camera()
 
             self.status.config(
@@ -324,14 +369,17 @@ class AttendanceApp:
         self.running = False
 
         if self.frame_job is not None:
+
             try:
                 self.root.after_cancel(self.frame_job)
+
             except tk.TclError:
                 pass
 
             self.frame_job = None
 
         if self.camera is not None:
+
             self.camera.release()
             self.camera = None
 
@@ -383,7 +431,9 @@ class AttendanceApp:
         )
 
         try:
+
             with sqlite3.connect(DB_PATH) as conn:
+
                 cursor = conn.cursor()
 
                 cursor.execute(
@@ -397,7 +447,12 @@ class AttendanceApp:
                 records = cursor.fetchall()
 
             for record in records:
-                table.insert("", "end", values=record)
+
+                table.insert(
+                    "",
+                    "end",
+                    values=record
+                )
 
             tk.Label(
                 history_window,
@@ -406,6 +461,7 @@ class AttendanceApp:
             ).pack(pady=10)
 
         except sqlite3.Error as error:
+
             messagebox.showerror(
                 "Database Error",
                 str(error),
@@ -419,26 +475,42 @@ class AttendanceApp:
         self.root.destroy()
 
 
-# Run application
+# ---------------- RUN APPLICATION ----------------
+
 if __name__ == "__main__":
 
     root = tk.Tk()
 
     try:
+
         initialize_database()
 
         if not MODEL_PATH.exists() or not LABELS_PATH.exists():
+
             raise FileNotFoundError(
                 "Trained model files are missing. "
-                "Run collect_faces.py and train_model.py first."
+                "Run train_model.py first."
+            )
+
+        if not hasattr(cv2, "face"):
+
+            raise RuntimeError(
+                "OpenCV face module is missing. "
+                "Install opencv-contrib-python."
             )
 
         recognizer = cv2.face.LBPHFaceRecognizer_create()
         recognizer.read(str(MODEL_PATH))
 
         label_names = np.load(
-            LABELS_PATH, allow_pickle=True
+            LABELS_PATH,
+            allow_pickle=True
         ).item()
+
+        label_names = {
+            int(label): str(name)
+            for label, name in label_names.items()
+        }
 
         face_cascade = cv2.CascadeClassifier(
             cv2.data.haarcascades +
@@ -446,7 +518,10 @@ if __name__ == "__main__":
         )
 
         if face_cascade.empty():
-            raise RuntimeError("Face detection model could not be loaded.")
+
+            raise RuntimeError(
+                "Face detection model could not be loaded."
+            )
 
         app = AttendanceApp(
             root,
@@ -458,9 +533,11 @@ if __name__ == "__main__":
         root.mainloop()
 
     except Exception as error:
+
         messagebox.showerror(
             "Application Error",
             str(error),
             parent=root
         )
+
         root.destroy()

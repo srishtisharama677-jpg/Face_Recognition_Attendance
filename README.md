@@ -1,25 +1,20 @@
 # Face Recognition Attendance System
 
-A Python-based attendance management system that uses face recognition to identify registered individuals and automatically record their attendance.
+This project is a simple attendance system built using Python. It uses a webcam to detect and recognize registered faces and records their attendance in an SQLite database.
 
-## Project Overview
+I built this project to explore how face recognition can be used to automate attendance recording.
 
-This project uses OpenCV for face detection and LBPH-based face recognition, SQLite for attendance storage, and Tkinter for the graphical user interface.
+## What the Project Does
 
-The system allows users to register faces, train a recognition model, and record attendance automatically.
+- Captures face images using a webcam.
+- Trains a face recognition model using LBPH.
+- Recognizes registered people through the camera.
+- Marks attendance with the current date and time.
+- Identifies faces that are not registered.
+- Prevents the same person from being marked present more than once on the same day.
+- Displays previous attendance records.
 
-## Features
-
-- Face detection using OpenCV.
-- Face image collection for registered individuals.
-- LBPH-based face recognition.
-- Automatic attendance recording with date and time.
-- Unknown face detection.
-- Duplicate attendance prevention for the same person on the same day.
-- Attendance history with total record count.
-- Desktop interface built using Tkinter.
-
-## Technologies Used
+## Tools and Technologies
 
 - Python
 - OpenCV
@@ -29,7 +24,7 @@ The system allows users to register faces, train a recognition model, and record
 - Pillow
 - SQL
 
-## Project Structure
+## Project Files
 
 ```text
 Face_Recognition_Attendance/
@@ -40,100 +35,79 @@ Face_Recognition_Attendance/
 ├── initialize_database.py
 ├── attendance_analysis.sql
 ├── requirements.txt
+├── attendance_system.png.jpeg
 ├── README.md
 └── .gitignore
 ```
 
-## Setup and Installation
+The face images, trained model and database are created locally when the project is run. They are not included in this repository.
+
+## How to Run the Project
 
 ### 1. Clone the repository
 
 ```bash
 git clone https://github.com/srishtisharama677-jpg/Face_Recognition_Attendance.git
-```
-
-### 2. Open the project folder
-
-```bash
 cd Face_Recognition_Attendance
 ```
 
-### 3. Create a virtual environment
+### 2. Create a virtual environment
 
 ```bash
 python -m venv .venv
 ```
 
-### 4. Install the required libraries
-
-On Windows PowerShell:
+### 3. Install the libraries
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Make sure your computer has Python installed and a working webcam.
+### 4. Run the files in this order
 
-## How to Run
-
-Run the following scripts in order using the virtual environment.
-
-### Step 1: Initialize the database
+**Initialize the database**
 
 ```powershell
 .\.venv\Scripts\python.exe initialize_database.py
 ```
 
-### Step 2: Collect face images
+**Collect face images**
 
 ```powershell
 .\.venv\Scripts\python.exe collect_faces.py
 ```
 
-Enter the person's name and allow the camera to capture face images.
+Enter the person's name and let the webcam capture their face images. Repeat for each person you want to register.
 
-### Step 3: Train the recognition model
+**Train the model**
 
 ```powershell
 .\.venv\Scripts\python.exe train_model.py
 ```
 
-The model is trained using the collected face images.
-
-### Step 4: Start the application
+**Run the application**
 
 ```powershell
 .\.venv\Scripts\python.exe app.py
 ```
 
-Use the Start Camera, Stop Camera, and Attendance History buttons to operate the application.
+A working webcam is required to use the application.
 
-## Database
+## SQL Analysis
 
-SQLite stores attendance records with the following fields:
+I also included an SQL file with queries to analyse the attendance data:
 
-- ID
-- Name
-- Date
-- Time
+- Daily attendance count.
+- Attendance summary for each person.
+- Detailed attendance records.
+- Monthly attendance trends.
+- Attendance by person and date.
+- Duplicate record checks.
 
-The `attendance_analysis.sql` file contains queries for:
-
-- Daily attendance analysis.
-- Individual attendance summaries.
-- Detailed attendance reports.
-
-## Privacy and Limitations
-
-- Face images and attendance records are personal data and should only be collected with consent.
-- The dataset, trained model, and attendance database are excluded from the public repository.
-- Recognition performance may vary depending on lighting, camera quality, and face positioning.
-- This project is an educational prototype and is not intended to replace a production-grade biometric attendance system.
-
-## Application Screenshot
+## Screenshot
 
 ![Face Recognition Attendance System](attendance_system.png.jpeg)
 
-## Author
+## Note
 
-MBA Data Analytics Student | Aspiring Data Analyst
+This is a learning project. Recognition results can vary depending on lighting, camera quality and face positioning. Face images and attendance records should only be collected with consent.
